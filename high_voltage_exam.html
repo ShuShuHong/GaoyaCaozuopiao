@@ -1,0 +1,1135 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>高压电工考核操作票模拟系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+            overflow: hidden;
+        }
+        /* 竖屏3:4比例容器 */
+        .app-container {
+            width: 100vw;
+            height: 100vh; /* 自适应视口高度 */
+            min-height: 600px; /* 最小高度限制 */
+            max-width: 800px; /* 最大宽度限制 */
+            margin: 0 auto; /* 水平居中 */
+            max-height: 100vh;
+            margin: 0 auto;
+            position: relative;
+            background-color: white;
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+        }
+        /* 场景选择菜单 */
+        #scenarioMenu {
+            width: 100%;
+            height: 100%;
+            padding: 20px;
+            overflow-y: auto;
+        }
+        .menu-title {
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 1.5rem;
+            color: #2c3e50;
+            padding: 15px 0;
+            border-bottom: 1px solid #eee;
+        }
+        .scenario-list {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        .scenario-item {
+            background-color: #3498db;
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .scenario-item:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 10px rgba(0,0,0,0.15);
+            background-color: #2980b9;
+        }
+        /* 主操作界面 */
+        #mainInterface {
+            width: 100%;
+            height: 100%;
+            display: none;
+            position: relative;
+        }
+        .menu-button {
+            position: absolute;
+            top: 15px;
+            left: 0;
+            width: 40px;
+            height: 40px;
+            background-color: #3498db;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 100;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+        .menu-button::before {
+            content: '≡';
+            color: white;
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+        .scenario-title {
+            text-align: center;
+            padding: 25px 0;
+            font-size: 1.3rem;
+            color: #2c3e50;
+            border-bottom: 1px solid #eee;
+            margin-bottom: 20px;
+        }
+        .steps-container {
+            padding: 0 20px;
+            height: calc(100% - 120px);
+            overflow-y: auto;
+        }
+        .step-item {
+            background-color: #ecf0f1;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #3498db;
+        }
+        .operation-buttons {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            display: flex;
+            justify-content: space-around;
+            padding: 15px;
+            background-color: white;
+            border-top: 1px solid #eee;
+        }
+        .btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 5px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-primary {
+            background-color: #3498db;
+            color: white;
+        }
+        .btn-success {
+            background-color: #2ecc71;
+            color: white;
+        }
+        .btn-danger {
+             background-color: #e74c3c;
+             color: white;
+         }
+
+         /* 主操作界面样式 */
+         .main-operation-container {
+             height: calc(100% - 155px);
+             display: flex;
+             flex-direction: column;
+             padding: 15px;
+         }
+
+         /* 上半部分：操作项目选择 */
+         .operation-selection {
+             flex: 0.7;
+             border: 1px solid #ddd;
+             border-radius: 8px;
+             padding: 15px;
+             margin-bottom: 15px;
+             overflow-y: auto;
+         }
+
+         /* 下半部分：操作顺序确认 */
+         .operation-confirmation {
+             flex: 1.3;
+             border: 1px solid #ddd;
+             border-radius: 8px;
+             padding: 15px;
+             overflow-y: auto;
+         }
+
+         /* 区域标题样式 */
+         .section-header {
+             display: flex;
+             justify-content: space-between;
+             align-items: center;
+             margin-bottom: 15px;
+             padding-bottom: 10px;
+             border-bottom: 1px solid #eee;
+         }
+
+         .section-header h3 {
+             margin: 0;
+             color: #2c3e50;
+         }
+
+         /* 项目容器样式 */
+         .items-container {
+             display: flex;
+             flex-direction: column;
+             gap: 10px;
+         }
+
+         /* 操作项目样式 */
+         .operation-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            background-color: #f8f9fa;
+            border-radius: 5px;
+            border: 1px solid #e9ecef;
+        }
+
+        .radio-label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+        }
+
+        .custom-radio {
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border: 2px solid #666;
+            border-radius: 3px;
+            position: relative;
+            cursor: pointer;
+        }
+
+        .custom-radio:checked::after {
+            content: '✓';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 16px;
+            color: #000;
+        }
+
+         .operation-item label {
+             display: flex;
+             align-items: center;
+             cursor: pointer;
+             flex: 1;
+         }
+
+         .operation-item input[type="radio"] {
+             margin-right: 10px;
+             width: 18px;
+             height: 18px;
+         }
+
+         /* 已选项目样式 */
+         .selected-item {
+             display: flex;
+             justify-content: space-between;
+             align-items: center;
+             padding: 12px;
+             background-color: #ecf0f1;
+             border-radius: 5px;
+             margin-bottom: 10px;
+             border-left: 4px solid #3498db;
+         }
+
+         .item-number {
+             margin-right: 15px;
+             font-weight: bold;
+             color: #34495e;
+             width: 25px;
+             text-align: center;
+         }
+
+         .item-content {
+             flex: 1;
+         }
+
+         /* 任务标题样式 */
+         .task-title {
+             margin-bottom: 15px;
+             padding: 10px;
+             background-color: #f1f8e9;
+             border-radius: 5px;
+             font-weight: bold;
+             color: #2e7d32;
+         }
+
+         /* 按钮样式调整 */
+         .select-btn {
+             padding: 8px 16px;
+             font-size: 0.9rem;
+         }
+
+         .confirmation-buttons {
+                         display: flex;
+                         justify-content: flex-start;
+                         align-items: center;
+                         margin-top: 20px;
+                         padding-top: 15px;
+                         border-top: 1px solid #eee;
+                     }
+                     .confirmation-buttons button:nth-child(3) {
+                         margin-left: auto;
+                     }
+
+         /* 删除按钮样式 */
+         .delete-btn {
+             background-color: #e74c3c;
+             color: white;
+             border: none;
+             border-radius: 4px;
+             padding: 5px 10px;
+             cursor: pointer;
+             font-size: 0.8rem;
+         }
+
+         .delete-btn:hover {
+             background-color: #c0392b;
+         }
+
+         /* 审核结果提示样式 */
+         .review-result {
+             margin-top: 15px;
+             padding: 15px;
+             border-radius: 5px;
+             display: none;
+         }
+
+         .result-success {
+             background-color: #d4edda;
+             color: #155724;
+             border: 1px solid #c3e6cb;
+             display: block;
+         }
+
+         .result-error {
+             background-color: #f8d7da;
+             color: #721c24;
+             border: 1px solid #f5c6cb;
+             display: block;
+         }
+
+         .error-detail {
+             margin-top: 10px;
+             padding-left: 20px;
+         }
+
+         .error-item {
+             margin-bottom: 5px;
+         }
+
+         .missing {
+             color: #dc3545;
+         }
+
+         .wrong {
+             color: #ffc107;
+         }
+
+         .order-error {
+             color: #fd7e14;
+         }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- 场景选择菜单 -->
+        <div id="scenarioMenu">
+            <h2 class="menu-title">请选择操作任务</h2>
+            <div class="scenario-list" id="scenarioList"></div>
+        </div>
+
+        <!-- 主操作界面 -->
+        <!-- 操作票中间页面 -->
+        <div id="ticketInterface" style="display: none; width: 100%; height: 100%; padding: 30px; box-sizing: border-box; background-color: #f5f5f5;">
+            <style>
+                .ticket-container { background-color: white; padding: 10px 10px 40px; border-radius: 8px; box-shadow: 0 0 15px rgba(0,0,0,0.1); height: 100%; overflow-y: auto; position: relative; width: 150%; }
+                .ticket-title { text-align: center; font-size: 0.9rem; margin: 0.5px 0 0.5px; color: #333; }
+.form-row { display: flex; margin-bottom: 1px; }
+.form-group { flex: 1; margin-right: 5px; }
+.form-group:last-child { margin-right: 0; }
+.form-group label { display: block; margin-bottom: 1px; font-weight: bold; font-size: 0.65rem; }
+.form-group input { width: 100%; padding: 1px; border: 1px solid #ddd; border-radius: 4px; font-size: 0.65rem; }
+.operation-type { margin: 0.5px 0; }
+.operation-type label { margin-right: 4px; font-size: 0.55rem; }
+.operation-task { margin: 0.5px 0; padding: 1px; background-color: #f9f9f9; border-left: 4px solid #3498db; }
+.warning-message { margin: 1px 0; padding: 1px; background-color: #fff3cd; border-left: 4px solid #ffc107; display: flex; align-items: center; }
+.warning-icon { color: #dc3545; font-size: 0.7rem; margin-right: 3px; }
+.btn-container { display: flex; justify-content: center; margin: 0; width: 100%; }
+.ticket-btn { width: 45%; height: 60px; padding: 0; font-size: 2rem; background-color: #3498db; color: white; border: none; border-radius: 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; margin: 120px 0; }
+                .notes-section { position: relative; margin-top: 20px; padding: 15px 20px; border-top: 1px solid #eee; box-sizing: border-box; width: 100%; }
+.notes-row { display: flex; justify-content: space-between; margin-top: 8px; flex-wrap: nowrap; }
+.notes-group { display: flex; align-items: center; flex-shrink: 1; }
+.notes-group label { margin-right: 8px; font-weight: bold; font-size: 0.85rem; white-space: nowrap; }
+.notes-group input { font-size: 0.85rem; padding: 5px; }
+@media (max-width: 768px) {
+    .notes-section { padding: 10px 15px; }
+    .notes-group label { font-size: 0.75rem; margin-right: 5px; }
+    .notes-group input { font-size: 0.75rem; width: 80px; }
+    .notes-group:last-child input { width: 120px; }
+}
+@media (max-width: 480px) {
+    .notes-group label { font-size: 0.7rem; }
+    .notes-group input { font-size: 0.7rem; width: 70px; }
+    .notes-group:last-child input { width: 100px; }
+    .notes-section { padding: 8px 10px; }
+}
+@media (max-width: 360px) {
+    .notes-group label { font-size: 0.65rem; }
+    .notes-group input { font-size: 0.65rem; width: 60px; }
+    .notes-group:last-child input { width: 90px; }
+    .notes-section { padding: 5px 8px; }
+}
+            </style>
+            <div class="ticket-container">
+                <h1 class="ticket-title">高压电工考核操作票</h1>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>发令人:</label>
+                        <input type="text" id="issuer" placeholder="请输入">
+                    </div>
+                    <div class="form-group">
+                        <label>受令人:</label>
+                        <input type="text" id="recipient" placeholder="请输入">
+                    </div>
+                    <div class="form-group">
+                        <label>发令时间:</label>
+                        <input type="text" id="issueTime" placeholder="YYYY-MM-DD HH:MM">
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>操作开始时间:</label>
+                        <input type="text" id="startTime" value="">
+<script>
+// 设置开始时间为当前系统时间
+function formatDateTime(date) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    const hours = String(date.getHours()).padStart(2, '0');
+    const minutes = String(date.getMinutes()).padStart(2, '0');
+    const seconds = String(date.getSeconds()).padStart(2, '0');
+    return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
+}
+
+// 页面加载时设置当前时间
+window.addEventListener('load', function() {
+    const startTimeInput = document.getElementById('startTime');
+    if (startTimeInput) {
+        startTimeInput.value = formatDateTime(new Date());
+    }
+});
+</script>
+                    </div>
+                    <div class="form-group">
+                        <label>操作结束时间:</label>
+                        <input type="text" id="endTime" placeholder="未结束">
+                    </div>
+                </div>
+                
+                <div class="operation-type">
+                    <label><input type="radio" name="operationMode" checked> 监护下操作</label>
+                    <label><input type="radio" name="operationMode"> 单人操作</label>
+                    <label><input type="radio" name="operationMode"> 检修人员操作</label>
+                </div>
+                
+                <div class="operation-task">
+                    <p><strong>操作任务：</strong><span id="taskContent"></span></p>
+                </div>
+                
+                <div class="warning-message">
+                    <div class="warning-icon">⚠️</div>
+                    <div>考生还未选择操作项目，请点击如下按钮进行选择</div>
+                </div>
+                
+                <div class="btn-container">
+                    <button id="startTicketBtn" class="ticket-btn">填写操作票</button>
+                </div>
+                
+                <div class="notes-section">
+                    <h3>备注：</h3>
+                    <div class="notes-row">
+                        <div class="notes-group">
+                            <label>操作人:</label>
+                            <input type="text" value="练习" style="width: 80px;">
+                        </div>
+                        <div class="notes-group">
+                            <label>监护人:</label>
+                            <input type="text" value="练习" style="width: 80px;">
+                        </div>
+                        <div class="notes-group">
+                            <label>值班负责人（值长）:</label>
+                            <input type="text" style="width: 80px;">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="mainInterface">
+
+            <h3 class="scenario-title" id="currentScenarioTitle"></h3>
+            <div class="menu-button" id="menuButton"></div>
+            <div class="section-header">
+                        <h3>请选择操作项目</h3>
+                        <div style="display: flex; justify-content: flex-end; gap: 5px;">
+                            <button class="btn btn-primary select-btn" id="selectItemBtn">选择</button>
+                            <button class="btn btn-danger select-btn" id="submitBtn" onclick="handleSubmitExam()">交卷</button>
+                        </div>
+                    </div>
+                    <div class="main-operation-container">
+                <!-- 上半部分：操作项目选择 -->
+                <div class="operation-selection">
+                    
+                    <div class="items-container" id="availableItemsContainer"></div>
+                </div>
+
+                <!-- 下半部分：操作顺序确认 -->
+                <div class="operation-confirmation">
+                    <div class="section-header">
+                    </div>
+                    <!-- 移除重复的任务标题显示 -->
+                    <div class="selected-items-container" id="selectedItemsContainer"></div>
+                    <div class="confirmation-buttons">
+                        <button class="btn btn-primary" id="reviewBtn">审核</button>
+                        <button class="btn btn-success" id="confirmBtn">确定</button>
+                        <button class="btn btn-warning" id="skipBtn">跳过</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 全局变量
+        let operationData = {};
+        let currentScenario = null;
+let selectedItems = [];
+        // 记录用户操作序列（文件名顺序）
+        let userOperationSequence = [];
+
+        // 处理交卷逻辑
+        function handleSubmitExam() {
+            if (!currentScenario || !currentScenario.correctSteps) {
+                alert('考试数据加载失败，请重试');
+                return;
+            }
+            
+            // 获取绿勾按钮数量
+            const greenCheckButtons = document.querySelectorAll('button.confirm-execute-btn');
+            const completedCount = Array.from(greenCheckButtons).filter(btn => 
+                btn.textContent === '✓' && btn.style.color === 'green'
+            ).length;
+            
+            // 获取正确步骤数量
+            const requiredCount = currentScenario.correctSteps.length;
+            
+            // 判断考试结果
+            if (completedCount === requiredCount) {
+                alert('考试成功');
+            } else {
+                alert(`考试失败，完成${completedCount}/${requiredCount}个步骤`);
+            }
+        }
+        let isConfirmed = false;
+
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            // 创建模拟图模态窗口
+            const modalHtml = `
+                <div id="simulationModal" class="modal">
+                    <div class="modal-content">
+                            <button id="confirmOperationBtn" class="btn-circle-confirm">确定</button>
+                            <span class="close-btn">&times;</span>
+                            <div class="simulation-diagram-container"></div>
+                        </div>
+                </div>
+            `;
+            document.body.insertAdjacentHTML('beforeend', modalHtml);
+
+            // 添加模态窗口样式
+            const style = document.createElement('style');
+            style.textContent = `
+                .modal {
+                    display: none;
+                    position: fixed;
+                    top: 0;
+                    left: 0;
+                    width: 100%;
+                    height: 100%;
+                    background-color: rgba(0,0,0,0.7);
+                    z-index: 1000;
+                }
+                .modal-content {
+                    position: relative;
+                    background-color: #fefefe;
+                    margin: 5% auto;
+                    padding: 20px;
+                    border: 1px solid #888;
+                    width: 80%;
+                    max-width: 800px;
+                }
+                .close-btn {
+                    color: #aaa;
+                    float: right;
+                    font-size: 28px;
+                    font-weight: bold;
+                    cursor: pointer;
+                }
+                .close-btn:hover {
+                    color: black;
+                }
+                .btn-circle-confirm {
+                    position: absolute;
+                    top: 15px;
+                    right: 50px;
+                    width: 40px;
+                    height: 40px;
+                    border-radius: 50%;
+                    background-color: #4CAF50;
+                    color: white;
+                    border: none;
+                    cursor: pointer;
+                    font-size: 16px;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                }
+                .btn-circle-confirm:hover {
+                    background-color: #45a049;
+                }
+                .simulation-diagram-container {
+                    display: inline-block;
+                    text-align: center;
+                    position: relative;
+                }
+                .diagram-positioning-container {
+                    position: relative;
+                    display: inline-block;
+                }
+                .simulation-diagram-container img {
+                    max-width: 100%;
+                    max-height: 70vh;
+                }
+            `;
+            document.head.appendChild(style);
+
+            // 加载操作票数据
+            fetch('operationdata.json')
+                .then(response => response.json())
+                .then(data => {
+                    operationData = data;
+                    renderScenarioMenu();
+
+                    // 模态窗口关闭按钮事件
+                    document.querySelector('.close-btn').addEventListener('click', () => {
+    document.getElementById('simulationModal').style.display = 'none';
+    userOperationSequence = []; // 重置用户操作序列
+});
+                document.getElementById('confirmOperationBtn').addEventListener('click', confirmOperation);
+
+                    // 点击模态窗口外部关闭
+                    window.addEventListener('click', (event) => {
+                        const modal = document.getElementById('simulationModal');
+                        if (event.target === modal) {
+                            modal.style.display = 'none';
+                        }
+                    });
+                })
+                .catch(error => {
+                    console.error('操作票数据加载失败:', error);
+                    alert('操作票数据加载失败，请刷新页面重试');
+                });
+
+            // 绑定菜单按钮事件
+            document.getElementById('menuButton').addEventListener('click', () => {
+                // 重置当前选择状态
+                selectedItems = [];
+                isConfirmed = false;
+                document.getElementById('mainInterface').style.display = 'none';
+                document.getElementById('scenarioMenu').style.display = 'block';
+            });
+
+            // 绑定选择按钮事件
+            document.getElementById('selectItemBtn').addEventListener('click', selectItem);
+
+            // 绑定审核按钮事件
+            document.getElementById('reviewBtn').addEventListener('click', reviewSelection);
+            document.getElementById('skipBtn').addEventListener('click', skipOperation);
+
+            // 绑定确定按钮事件
+            document.getElementById('confirmBtn').addEventListener('click', confirmSelection);
+        });
+
+        // 渲染场景菜单
+        function renderScenarioMenu() {
+            const scenarioList = document.getElementById('scenarioList');
+            scenarioList.innerHTML = '';
+
+            // 根据JSON数据动态生成场景菜单
+            operationData.scenarios.forEach(scenario => {
+                const scenarioItem = document.createElement('div');
+                scenarioItem.className = 'scenario-item';
+                scenarioItem.textContent = scenario.title;
+                scenarioItem.setAttribute('data-id', scenario.id);
+
+                // 绑定场景选择事件
+                scenarioItem.addEventListener('click', () => {
+    currentScenario = scenario;
+    // 显示操作票中间页面
+    document.getElementById('scenarioMenu').style.display = 'none';
+    document.getElementById('ticketInterface').style.display = 'flex';
+    // 设置任务标题
+    document.getElementById('taskContent').textContent = currentScenario.title;
+});
+
+                scenarioList.appendChild(scenarioItem);
+            });
+        }
+
+        // 显示主操作界面
+        // 为操作票按钮添加点击事件
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('startTicketBtn').addEventListener('click', () => {
+                document.getElementById('ticketInterface').style.display = 'none';
+                showMainInterface();
+            });
+        });
+
+        function showMainInterface() {
+            if (!currentScenario) return;
+
+            // 重置状态
+            selectedItems = [];
+            isConfirmed = false;
+
+            // 更新场景标题
+            document.getElementById('currentScenarioTitle').textContent = currentScenario.title;
+
+            // 加载并打乱操作项目
+            loadAndShuffleItems();
+
+            // 清空已选项目
+            renderSelectedItems();
+
+            // 显示主操作界面
+            document.getElementById('mainInterface').style.display = 'block';
+        }
+
+        // 加载并打乱操作项目
+        function loadAndShuffleItems() {
+            const availableItemsContainer = document.getElementById('availableItemsContainer');
+            availableItemsContainer.innerHTML = '';
+
+            // 合并正确步骤和干扰步骤
+            const allItems = [
+                ...currentScenario.correctSteps.map(step => ({ text: step, isCorrect: true })),
+                ...(currentScenario.interferenceSteps || []).map(step => ({ text: step, isCorrect: false }))
+            ];
+
+            // 打乱顺序
+            const shuffledItems = shuffleArray(allItems);
+
+            // 创建单选按钮组
+            const radioGroupName = 'operationItem' + Date.now(); // 确保唯一性
+
+            // 渲染打乱后的项目
+            shuffledItems.forEach((item, index) => {
+                const itemElement = document.createElement('div');
+                itemElement.className = 'operation-item';
+                itemElement.innerHTML = `
+                    <label class="radio-label">
+                        <span class="item-text">${item.text}</span>
+                        <input type="radio" name="${radioGroupName}" value="${index}" class="custom-radio">
+                    </label>
+                `;
+                availableItemsContainer.appendChild(itemElement);
+            });
+        }
+
+        // 打乱数组顺序
+        function shuffleArray(array) {
+            const newArray = [...array];
+            for (let i = newArray.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+            }
+            return newArray;
+        }
+
+        // 选择项目
+        function selectItem() {
+            if (isConfirmed) {
+                alert('已确认操作顺序，不可再修改');
+                return;
+            }
+
+            // 获取选中的单选按钮
+            const selectedRadio = document.querySelector('input[type="radio"]:checked');
+            if (!selectedRadio) {
+                alert('请先选择一个操作项目');
+                return;
+            }
+
+            // 获取选中项的文本
+            const selectedIndex = parseInt(selectedRadio.value);
+            const allItems = document.querySelectorAll('.operation-item');
+            const selectedItemText = allItems[selectedIndex].querySelector('label').textContent.trim();
+
+            // 添加到已选项目
+            selectedItems.push(selectedItemText);
+
+            // 重新渲染已选项目
+            renderSelectedItems();
+
+            // 取消选中状态
+            selectedRadio.checked = false;
+        }
+
+        // 渲染已选项目
+        function renderSelectedItems() {
+            const selectedItemsContainer = document.getElementById('selectedItemsContainer');
+            selectedItemsContainer.innerHTML = '';
+
+            // 移除之前的审核结果
+            const reviewResult = document.querySelector('.review-result');
+            if (reviewResult) reviewResult.remove();
+
+            // 渲染已选项目
+            selectedItems.forEach((item, index) => {
+                const itemElement = document.createElement('div');
+                itemElement.className = 'selected-item';
+                itemElement.innerHTML = `
+                    <div class="item-number">${index + 1}</div>
+                    <div class="item-content">${item}</div>
+                    <button class="delete-btn" data-index="${index}">删除</button>
+                `;
+                selectedItemsContainer.appendChild(itemElement);
+            });
+
+            // 绑定删除按钮事件
+            document.querySelectorAll('.delete-btn').forEach(button => {
+                button.addEventListener('click', function() {
+                    if (isConfirmed) {
+                        alert('已确认操作顺序，不可再修改');
+                        return;
+                    }
+                    const index = parseInt(this.getAttribute('data-index'));
+                    selectedItems.splice(index, 1);
+                    renderSelectedItems();
+                });
+            });
+        }
+
+        // 审核选择
+            function showVoteCounting() {
+                // 消除模拟图模态窗口（如果存在）
+                const simulationModal = document.getElementById('simulationModal');
+                if (simulationModal) {
+                    simulationModal.style.display = 'none';
+                }
+                
+                // 将所有删除按钮替换为“确定执行”按钮
+                const deleteButtons = document.querySelectorAll('#selectedItemsContainer .delete-btn');
+                deleteButtons.forEach(btn => {
+                    const confirmBtn = document.createElement('button');
+                    confirmBtn.className = 'confirm-execute-btn btn btn-primary';
+                    confirmBtn.textContent = '确定执行';
+                    confirmBtn.onclick = function() {
+                        this.textContent = '✓';
+                        this.style.color = 'green';
+                        this.disabled = true;
+                    };
+                    btn.parentNode.replaceChild(confirmBtn, btn);
+                });
+            }
+
+            function reviewSelection() {
+                if (selectedItems.length === 0) {
+                    alert('请先选择操作项目');
+                    return;
+                }
+                if (!isConfirmed) {
+                    alert('请确认操作项目顺序');
+                    return;
+                }
+
+                // 移除之前的审核结果
+                const existingResult = document.querySelector('.review-result');
+                if (existingResult) existingResult.remove();
+
+                // 创建审核结果容器
+                const resultContainer = document.createElement('div');
+                resultContainer.className = 'review-result';
+
+                // 获取正确步骤
+                const correctSteps = currentScenario.correctSteps;
+
+                // 检查是否完全一致
+                const is完全一致 = JSON.stringify(selectedItems) === JSON.stringify(correctSteps);
+
+                if (is完全一致) {
+                    resultContainer.className = 'review-result result-success';
+                    resultContainer.innerHTML = '<strong>审核结果:</strong> 填写正确，操作项目和顺序完全符合要求';
+
+                    // 检查是否有模拟图
+                    if (currentScenario.simulationDiagram && currentScenario.simulationDiagram !== '无') {
+                        // 显示模拟图模态窗口
+                        const modal = document.getElementById('simulationModal');
+                        const diagramContainer = modal.querySelector('.simulation-diagram-container');
+
+                        // 设置模拟图路径
+                        const imagePath = `simpic/${currentScenario.simulationDiagram}`;
+                        // 创建定位容器并添加底图
+                        const positioningContainer = document.createElement('div');
+                        positioningContainer.className = 'diagram-positioning-container';
+ 
+                        // 清除容器中已有的内容
+                        diagramContainer.innerHTML = '';
+ 
+                        const img = document.createElement('img');
+                        img.src = imagePath;
+                        img.alt = '模拟操作图';
+                        img.onload = function() {
+                            const container = document.querySelector('.simulation-diagram-container');
+                            container.style.width = this.naturalWidth + 'px';
+                            container.style.height = this.naturalHeight + 'px';
+                        };
+
+                        positioningContainer.appendChild(img);
+                        diagramContainer.appendChild(positioningContainer);
+
+                        // 显示模态窗口
+                        modal.style.display = 'block';
+
+                        // 检查是否有可操作元素需要显示
+                        if (currentScenario.operationitems && currentScenario.operationitems.length > 0) {
+                            currentScenario.operationitems.forEach(item => {
+                                // 创建可操作元素图片
+                                userOperationSequence = [];
+                                console.log('userOperationSequence变化后:', JSON.stringify(userOperationSequence));
+                                const operationItemImg = document.createElement('img');
+                                operationItemImg.src = `simpic/${item.file}`;
+                                operationItemImg.alt = '可操作元素';
+                                operationItemImg.dataset.originalFile = item.file;
+                                operationItemImg.dataset.currentRotation = item.first;
+                                operationItemImg.style.position = 'absolute';
+                                operationItemImg.style.zIndex = '20';
+                                operationItemImg.style.cursor = 'pointer';
+
+                                // 设置初始旋转
+                                if (item.first === '-90') {
+                                    operationItemImg.style.transform = 'rotate(-90deg)';
+                                    operationItemImg.style.transformOrigin = 'center center';
+                                }
+
+                                // 获取定位容器并添加可操作元素
+                                const positioningContainer = diagramContainer.querySelector('.diagram-positioning-container');
+                                positioningContainer.appendChild(operationItemImg);
+
+                                // 图片加载完成后设置位置（确保获取正确尺寸）
+                                operationItemImg.onload = function() {
+                                    // 计算基于中心的坐标
+                                    const centerX = parseInt(item.x);
+                                    const centerY = parseInt(item.y);
+                                    const offsetX = this.offsetWidth / 2;
+                                    const offsetY = this.offsetHeight / 2;
+
+                                    // 设置位置
+                                    this.style.left = `${centerX - offsetX}px`;
+                                    this.style.top = `${centerY - offsetY}px`;
+                                };
+
+                                // 添加点击事件处理
+                                operationItemImg.addEventListener('click', function() {
+    // 记录操作的文件名到用户操作序列
+    console.log('点击的文件名:', item.file);
+    userOperationSequence.push(item.file);
+    console.log('userOperationSequence变化后:', JSON.stringify(userOperationSequence));
+                                    const operation = item.operation;
+                                    if (operation === '0' || operation === '-90') {
+                                        // 调整旋转角度
+                                        this.style.transform = operation === '0' ? 'rotate(0deg)' : 'rotate(-90deg)';
+                                        this.style.transformOrigin = 'center center';
+                                        this.dataset.currentRotation = operation;
+                                    } else {
+                                        // 替换图片
+                                        this.src = `simpic/${operation}`;
+                                        this.dataset.originalFile = operation;
+                                    }
+                                });
+                            });
+                        }
+
+                        // 原有静态元素检查代码移至上方
+                        if (currentScenario.stillitems && currentScenario.stillitems.length > 0) {
+                            currentScenario.stillitems.forEach(item => {
+                                // 创建静态元素图片
+                                const stillItemImg = document.createElement('img');
+                                stillItemImg.src = `simpic/${item.file}`;
+                                stillItemImg.alt = '静态元素';
+                                stillItemImg.style.position = 'absolute';
+                                stillItemImg.style.left = `${item.x}px`;
+                                stillItemImg.style.top = `${item.y}px`;
+                                stillItemImg.style.zIndex = '10';
+                                // 获取定位容器并添加静态元素
+                                const positioningContainer = diagramContainer.querySelector('.diagram-positioning-container');
+                                positioningContainer.appendChild(stillItemImg);
+                            });
+                        }
+                    } else {
+                        // 无模拟图，直接进行审核并触发唱票
+                        if (checkOperationSequence()) {
+                            showVoteCounting();
+                        }
+                    }
+                } else {
+                    resultContainer.className = 'review-result result-error';
+                    resultContainer.innerHTML = '<strong>审核结果:</strong> 操作项目或顺序存在错误';
+
+                    // 详细错误信息
+                    const errorDetails = document.createElement('div');
+                    errorDetails.className = 'error-detail';
+
+                    // 检查缺少项目
+                    const missingItems = correctSteps.filter(step => !selectedItems.includes(step));
+                    if (missingItems.length > 0) {
+                        const missingElement = document.createElement('div');
+                        missingElement.className = 'error-item missing';
+                        missingElement.innerHTML = `<strong>缺少:</strong> ${missingItems.join('、')}`;
+                        errorDetails.appendChild(missingElement);
+                    }
+
+                    // 检查选错项目
+                    const wrongItems = selectedItems.filter(step => !correctSteps.includes(step));
+                    if (wrongItems.length > 0) {
+                        const wrongElement = document.createElement('div');
+                        wrongElement.className = 'error-item wrong';
+                        wrongElement.innerHTML = `<strong>选错:</strong> ${wrongItems.join('、')}`;
+                        errorDetails.appendChild(wrongElement);
+                    }
+
+                    // 检查顺序错误
+                    const orderErrors = [];
+                    const minLength = Math.min(selectedItems.length, correctSteps.length);
+                    for (let i = 0; i < minLength; i++) {
+                        if (selectedItems[i] === correctSteps[i]) continue;
+                        if (correctSteps.includes(selectedItems[i])) {
+                            const correctIndex = correctSteps.indexOf(selectedItems[i]);
+                            orderErrors.push(`${selectedItems[i]} (应在第${correctIndex + 1}步)`);
+                        }
+                    }
+                    if (orderErrors.length > 0) {
+                        const orderElement = document.createElement('div');
+                        orderElement.className = 'error-item order-error';
+                        orderElement.innerHTML = `<strong>顺序错:</strong> ${orderErrors.join('、')}`;
+                        errorDetails.appendChild(orderElement);
+                    }
+
+                    resultContainer.appendChild(errorDetails);
+                }
+
+                // 添加到界面
+                document.querySelector('.operation-confirmation').appendChild(resultContainer);
+            }
+
+            function confirmOperation() {
+                if (checkOperationSequence()) {
+                        alert('操作正确！');
+                        showVoteCounting();
+                        closeModal();
+                } else {
+                    alert('操作不正确，请重试。');
+                }
+
+            }
+
+            function checkOperationSequence() {
+                 // 获取当前场景的正确操作序列
+                 const expectedSequence = currentScenario.operationSequence || [];
+                 // 获取用户操作序列
+    const userSequence = userOperationSequence; // 直接使用操作序列数组
+                 
+                 // 比较两个序列是否完全一致
+                 if (expectedSequence.length !== userSequence.length) {
+                     return false;
+                 }
+                 
+                 for (let i = 0; i < expectedSequence.length; i++) {
+                     if (expectedSequence[i] !== userSequence[i]) {
+                         return false;
+                     }
+                 }
+                 
+                 return true;
+
+                }
+
+        // 确认选择
+        function confirmSelection() {
+            if (selectedItems.length === 0) {
+                alert('请先选择操作项目');
+                return;
+            }
+
+            isConfirmed = true;
+            alert('操作顺序已确认，不可再修改');
+        }
+
+        // 跳过按钮功能：直接判定为完全正确
+        function skipOperation() {
+            if (isConfirmed) {
+                alert('已确认操作顺序，不可再修改');
+                return;
+            }
+            
+            // 自动填充正确步骤
+            selectedItems = [...currentScenario.correctSteps];
+            // 更新UI显示
+            renderSelectedItems();
+            // 执行审核
+            checkOperationSequence();
+        }
+    </script>
+</body>
+</html>
+
+<script>
+  // 测试JSON加载
+  fetch('operationdata.json')
+    .then(res => res.json())
+    .then(data => console.log('JSON加载成功:', data))
+    .catch(err => console.error('JSON加载失败:', err));
+
+  // 测试图片加载
+  const testImg = new Image();
+  testImg.src = 'simpic/10KV考核1线底图.jpg';
+  testImg.onload = () => console.log('图片加载成功');
+  testImg.onerror = () => console.error('图片加载失败');
+</script>
