@@ -469,7 +469,7 @@ window.addEventListener('load', function() {
                 </div>
                 
                 <div class="btn-container">
-                    <button id="startTicketBtn" class="ticket-btn">填写操作票</button>
+                    <button id="startTicketBtn" class="ticket-btn" onclick="window.selecttxt = '';">填写操作票</button>
                 </div>
                 
                 <div class="notes-section">
@@ -553,6 +553,11 @@ let selectedItems = [];
             // 判断考试结果
             if (completedCount === requiredCount) {
                 alert('考试成功');
+                // 回退到开始菜单
+                selectedItems = [];
+                isConfirmed = false;
+                document.getElementById('mainInterface').style.display = 'none';
+                document.getElementById('scenarioMenu').style.display = 'block';
             } else {
                 alert(`考试失败，完成${completedCount}/${requiredCount}个步骤`);
             }
@@ -758,8 +763,25 @@ let selectedItems = [];
 
             // 创建单选按钮组
             const radioGroupName = 'operationItem' + Date.now(); // 确保唯一性
+            // 添加单选按钮点击事件日志
+            window.selecttxt = ''; // 新增全局selecttxt变量
+            const logRadioClick = (value, text) => {
+                window.selecttxt = text; // 用选中项文本覆盖selecttxt
+                console.log('单选按钮被按下，值为:', value, '文本内容:', window.selecttxt);
+            };
 
             // 渲染打乱后的项目
+              // 为单选按钮添加点击事件监听
+              const container = document.getElementById('availableItemsContainer');
+              container.addEventListener('change', (e) => {
+                  if (e.target.matches(`input[name="${radioGroupName}"]`)) {
+                      // 获取选中项的文本内容
+                      const label = e.target.closest('label');
+                      const itemText = label ? label.querySelector('.item-text') : null;
+                      const text = itemText ? itemText.textContent.trim() : '';
+                      logRadioClick(e.target.value, text);
+                  }
+              });
             shuffledItems.forEach((item, index) => {
                 const itemElement = document.createElement('div');
                 itemElement.className = 'operation-item';
@@ -790,26 +812,25 @@ let selectedItems = [];
                 return;
             }
 
-            // 获取选中的单选按钮
-            const selectedRadio = document.querySelector('input[type="radio"]:checked');
-            if (!selectedRadio) {
+            // 检查selecttxt是否为空
+            if (!window.selecttxt) {
                 alert('请先选择一个操作项目');
                 return;
             }
 
-            // 获取选中项的文本
-            const selectedIndex = parseInt(selectedRadio.value);
-            const allItems = document.querySelectorAll('.operation-item');
-            const selectedItemText = allItems[selectedIndex].querySelector('label').textContent.trim();
-
             // 添加到已选项目
-            selectedItems.push(selectedItemText);
+            selectedItems.push(window.selecttxt);
 
             // 重新渲染已选项目
             renderSelectedItems();
 
-            // 取消选中状态
-            selectedRadio.checked = false;
+            // 清空selecttxt
+            window.selecttxt = '';
+
+            // 取消所有单选按钮的勾选
+            const container = document.getElementById('availableItemsContainer');
+            const radioButtons = container.querySelectorAll('.custom-radio');
+            radioButtons.forEach(radio => radio.checked = false);
         }
 
         // 渲染已选项目
@@ -862,9 +883,11 @@ let selectedItems = [];
                     confirmBtn.className = 'confirm-execute-btn btn btn-primary';
                     confirmBtn.textContent = '确定执行';
                     confirmBtn.onclick = function() {
-                        this.textContent = '✓';
-                        this.style.color = 'green';
-                        this.disabled = true;
+                        if (confirm('您确定完成该操作项目了吗')) {
+                            this.textContent = '✓';
+                            this.style.color = 'green';
+                            this.disabled = true;
+                        }
                     };
                     btn.parentNode.replaceChild(confirmBtn, btn);
                 });
