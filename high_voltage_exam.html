@@ -367,7 +367,7 @@
         <!-- 操作票中间页面 -->
         <div id="ticketInterface" style="display: none; width: 100%; height: 100%; padding: 30px; box-sizing: border-box; background-color: #f5f5f5;">
             <style>
-                .ticket-container { background-color: white; padding: 10px 10px 40px; border-radius: 8px; box-shadow: 0 0 15px rgba(0,0,0,0.1); height: 100%; overflow-y: auto; position: relative; width: 150%; }
+                .ticket-container { background-color: white; padding: 10px 10px 40px; border-radius: 8px; box-shadow: 0 0 15px rgba(0,0,0,0.1); height: 100%; overflow-y: auto; position: relative; width: 100%; }
                 .ticket-title { text-align: center; font-size: 0.9rem; margin: 0.5px 0 0.5px; color: #333; }
 .form-row { display: flex; margin-bottom: 1px; }
 .form-group { flex: 1; margin-right: 5px; }
@@ -568,12 +568,80 @@ let selectedItems = [];
         document.addEventListener('DOMContentLoaded', () => {
             // 创建模拟图模态窗口
             const modalHtml = `
-                <div id="simulationModal" class="modal">
-                    <div class="modal-content">
-                            <button id="confirmOperationBtn" class="btn-circle-confirm">确定</button>
-                            <span class="close-btn">&times;</span>
-                            <div class="simulation-diagram-container"></div>
+                <div id="simulationModal" class="modal" style="display: none; width: 100%; height: 100%; padding: 30px; box-sizing: border-box; background-color: #f5f5f5;">
+                    <div class="modal-content" style="width: 100%; height: 100%; border: none; border-radius: 0; padding: 0; margin: 0;">
+                        <div class="ticket-container">
+                            <h1 class="ticket-title">高压电工考核操作票</h1>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>发令人:</label>
+                                    <input type="text" id="modalIssuer" placeholder="请输入">
+                                </div>
+                                <div class="form-group">
+                                    <label>受令人:</label>
+                                    <input type="text" id="modalRecipient" placeholder="请输入">
+                                </div>
+                                <div class="form-group">
+                                    <label>发令时间:</label>
+                                    <input type="text" id="modalIssueTime" placeholder="YYYY-MM-DD HH:MM">
+                                </div>
+                            </div>
+                            
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>操作开始时间:</label>
+                                    <input type="text" id="modalStartTime" value="${formatDateTime(new Date())}">
+                                </div>
+                                <div class="form-group">
+                                    <label>操作结束时间:</label>
+                                    <input type="text" id="modalEndTime" placeholder="未结束">
+                                </div>
+                            </div>
+                            
+                            <div class="operation-type">
+                                <label><input type="radio" name="modalOperationMode" checked> 监护下操作</label>
+                                <label><input type="radio" name="modalOperationMode"> 单人操作</label>
+                                <label><input type="radio" name="modalOperationMode"> 检修人员操作</label>
+                            </div>
+                            
+                            <div class="operation-task">
+                                <p><strong>操作任务：</strong><span id="modalTaskContent"></span></p>
+                            </div>
+                            
+                            <div class="warning-message" style="display: flex; justify-content: space-between; align-items: center;">
+                                <div style="display: flex; align-items: center;">
+                                    <div class="warning-icon">⚠️</div>
+                                    <div>请完成以下模拟操作</div>
+                                </div>
+                                <button id="confirmOperationBtn" class="btn-square-confirm" style="height: 60px; width: 100px; font-size: 18px;">确定</button>
+                            </div>
+                            
+                            <!-- 模拟图操作区域 -->
+                            <div class="simulation-diagram-container" style="margin: 20px 0;"></div>
+                            <div style="text-align: center;">
+
+                                <span class="close-btn" style="margin-left: 20px;">&times;</span>
+                            </div>
+                            
+                            <div class="notes-section">
+                                <h3>备注：</h3>
+                                <div class="notes-row">
+                                    <div class="notes-group">
+                                        <label>操作人:</label>
+                                        <input type="text" value="练习" style="width: 80px;">
+                                    </div>
+                                    <div class="notes-group">
+                                        <label>监护人:</label>
+                                        <input type="text" value="练习" style="width: 80px;">
+                                    </div>
+                                    <div class="notes-group">
+                                        <label>值班负责人（值长）:</label>
+                                        <input type="text" style="width: 80px;">
+                                    </div>
+                                </div>
+                            </div>
                         </div>
+                    </div>
                 </div>
             `;
             document.body.insertAdjacentHTML('beforeend', modalHtml);
@@ -712,6 +780,8 @@ let selectedItems = [];
     document.getElementById('ticketInterface').style.display = 'flex';
     // 设置任务标题
     document.getElementById('taskContent').textContent = currentScenario.title;
+    // 设置模态框中的操作任务
+    document.getElementById('modalTaskContent').textContent = currentScenario.title;
 });
 
                 scenarioList.appendChild(scenarioItem);
@@ -745,6 +815,24 @@ let selectedItems = [];
 
             // 显示主操作界面
             document.getElementById('mainInterface').style.display = 'block';
+
+            // 显示审核、确定和跳过按钮（如果它们被隐藏）
+            const reviewBtn = document.getElementById('reviewBtn');
+            const confirmBtn = document.getElementById('confirmBtn');
+            const skipBtn = document.getElementById('skipBtn');
+            if (reviewBtn) reviewBtn.style.display = 'block';
+            if (confirmBtn) confirmBtn.style.display = 'block';
+            if (skipBtn) skipBtn.style.display = 'block';
+
+            // 显示选择按钮，隐藏交卷按钮
+            const selectButton = document.getElementById('selectItemBtn');
+            const submitButton = document.getElementById('submitBtn');
+            if (selectButton) {
+                selectButton.style.display = 'block';
+            }
+            if (submitButton) {
+                submitButton.style.display = 'none';
+            }
         }
 
         // 加载并打乱操作项目
@@ -875,6 +963,24 @@ let selectedItems = [];
                 if (simulationModal) {
                     simulationModal.style.display = 'none';
                 }
+                
+                // 隐藏选择按钮，显示交卷按钮
+                const selectButton = document.getElementById('selectItemBtn');
+                const submitButton = document.getElementById('submitBtn');
+                if (selectButton) {
+                    selectButton.style.display = 'none';
+                }
+                if (submitButton) {
+                    submitButton.style.display = 'block';
+                }
+
+                // 隐藏审核、确定和跳过按钮
+                const reviewBtn = document.getElementById('reviewBtn');
+                const confirmBtn = document.getElementById('confirmBtn');
+                const skipBtn = document.getElementById('skipBtn');
+                if (reviewBtn) reviewBtn.style.display = 'none';
+                if (confirmBtn) confirmBtn.style.display = 'none';
+                if (skipBtn) skipBtn.style.display = 'none';
                 
                 // 将所有删除按钮替换为“确定执行”按钮
                 const deleteButtons = document.querySelectorAll('#selectedItemsContainer .delete-btn');
@@ -1028,9 +1134,8 @@ let selectedItems = [];
                         }
                     } else {
                         // 无模拟图，直接进行审核并触发唱票
-                        if (checkOperationSequence()) {
-                            showVoteCounting();
-                        }
+                        checkOperationSequence();
+                        showVoteCounting();
                     }
                 } else {
                     resultContainer.className = 'review-result result-error';
